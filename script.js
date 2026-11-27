@@ -14,8 +14,12 @@ function isStorageAvailable() {
 
 const canUseStorage = isStorageAvailable();
 
+function getDb() {
+  return Array.isArray(window.antonymsDatabase) ? window.antonymsDatabase : [];
+}
+
 function loadHardWordIndices() {
-  const maxLen = Array.isArray(window.antonymsDatabase) ? window.antonymsDatabase.length : 0;
+  const maxLen = getDb().length;
   if (!canUseStorage) return new Set();
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY_HARD_WORDS);
@@ -91,13 +95,19 @@ const TIMINGS = {
   beforeNextCard: 1400
 };
 
-function getActiveIndices() {
-  const db = window.antonymsDatabase || [];
-  const hardSet = getHardWordSet();
-  if (!onlyHardMode) {
-    return db.map((_, idx) => idx);
+function setStatusNotice(text) {
+  if (hintTextEl) {
+    hintTextEl.textContent = text;
   }
-  return [...hardSet].sort((a, b) => a - b);
+}
+
+function getActiveIndices() {
+  const db = getDb();
+  const hardSet = getHardWordSet();
+  if (onlyHardMode && hardSet.size > 0) {
+    return [...hardSet].filter((idx) => idx >= 0 && idx < db.length).sort((a, b) => a - b);
+  }
+  return db.map((_, idx) => idx);
 }
 
 function updateHardFilterButton() {
@@ -108,11 +118,11 @@ function updateHardFilterButton() {
     : `★ Сложные (${count})`;
   hardFilterBtn.classList.toggle("active", onlyHardMode);
 
-  if (hintTextEl) {
-    hintTextEl.textContent = onlyHardMode
+  setStatusNotice(
+    onlyHardMode
       ? "Режим сложных слов: кликните по голубой плашке для переворота ↔"
-      : "Нажмите на голубую плашку со словом, чтобы перевернуть карточку ↔";
-  }
+      : "Нажмите на голубую плашку со словом, чтобы перевернуть карточку ↔"
+  );
 }
 
 function syncHardCheckboxes(index) {
@@ -133,17 +143,17 @@ function setHardWordState(index, checked) {
   updateHardFilterButton();
 
   if (onlyHardMode && !checked) {
-    const active = getActiveIndices();
-    if (active.length === 0) {
+    const hardList = [...hardSet].sort((a, b) => a - b);
+    if (hardList.length === 0) {
       onlyHardMode = false;
       updateHardFilterButton();
       renderCard(currentIndex);
-    } else if (!active.includes(currentIndex)) {
-      currentIndex = active[0];
+    } else if (!hardList.includes(currentIndex)) {
+      currentIndex = hardList[0];
       renderCard(currentIndex);
     } else {
-      const pos = active.indexOf(currentIndex);
-      counterEl.textContent = `Сложное слово ${pos + 1} из ${active.length}`;
+      const pos = hardList.indexOf(currentIndex);
+      counterEl.textContent = `Сложное слово ${pos + 1} из ${hardList.length}`;
     }
   }
 }
@@ -264,7 +274,7 @@ function speakSideAndWait(verb, sentenceHtml, token) {
 
 function speakGerman(verb, sentenceHtml) {
   if (!("speechSynthesis" in window)) {
-    alert("Ваш браузер не поддерживает синтез речи.");
+    setStatusNotice("Озвучка недоступна в этом браузере");
     return;
   }
 
@@ -290,37 +300,51 @@ function speakGerman(verb, sentenceHtml) {
 }
 
 function renderCard(index) {
-  const db = window.antonymsDatabase || [];
-  stopSpeech();
-  card.classList.remove("flipped");
+  const db = getDb();
+  if (db.length === 0) return;
 
-  const item = db[index];
+  const safeIndex = ((index % db.length) + db.length) % db.length;
+  currentIndex = safeIndex;
+
+  stopSpeech();
+  if (card) card.classList.remove("flipped");
+
+  const item = db[safeIndex];
   if (!item) return;
 
-  frontDeVerb.textContent = item.front.de;
-  frontDeSentence.innerHTML = item.front.deSentence;
-  frontRuVerb.textContent = item.front.ru;
-  frontRuSentence.textContent = item.front.ruSentence;
+  if (frontDeVerb) frontDeVerb.textContent = item.front.de;
+  if (frontDeSentence) frontDeSentence.innerHTML = item.front.deSentence;
+  if (frontRuVerb) frontRuVerb.textContent = item.front.ru;
+  if (frontRuSentence) frontRuSentence.textContent = item.front.ruSentence;
 
-  backDeVerb.textContent = item.back.de;
-  backDeSentence.innerHTML = item.back.deSentence;
-  backRuVerb.textContent = item.back.ru;
-  backRuSentence.textContent = item.back.ruSentence;
+  if (backDeVerb) backDeVerb.textContent = item.back.de;
+  if (backDeSentence) backDeSentence.innerHTML = item.back.deSentence;
+  if (backRuVerb) backRuVerb.textContent = item.back.ru;
+  if (backRuSentence) backRuSentence.textContent = item.back.ruSentence;
 
-  syncHardCheckboxes(index);
+  syncHardCheckboxes(safeIndex);
 
   if (onlyHardMode) {
     const active = getActiveIndices();
-    const pos = active.indexOf(index);
-    counterEl.textContent = `Сложное слово ${pos + 1} из ${active.length}`;
-  } else {
-    counterEl.textContent = `Карточка ${index + 1} из ${db.length}`;
+    const pos = active.indexOf(safeIndex);
+    if (counterEl && pos !== -1) {
+      counterEl.textContent = `Сложное слово ${pos + 1} из ${active.length}`;
+    }
+  } else if (counterEl) {
+    counterEl.textContent = `Карточка ${safeIndex + 1} из ${db.length}`;
   }
 }
 
 function stepCard(delta) {
+  const db = getDb();
+  if (db.length === 0) return;
+
   const active = getActiveIndices();
-  if (active.length === 0) return;
+  if (active.length === 0) {
+    currentIndex = (currentIndex + delta + db.length) % db.length;
+    renderCard(currentIndex);
+    return;
+  }
 
   let pos = active.indexOf(currentIndex);
   if (pos === -1) {
@@ -333,7 +357,7 @@ function stepCard(delta) {
 }
 
 async function runAutoLoop(token) {
-  const db = window.antonymsDatabase || [];
+  const db = getDb();
   while (isAutoPlaying && token === autoToken) {
     const active = getActiveIndices();
     if (active.length === 0) break;
@@ -346,7 +370,7 @@ async function runAutoLoop(token) {
     const item = db[currentIndex];
     if (!item) break;
 
-    if (card.classList.contains("flipped")) {
+    if (card && card.classList.contains("flipped")) {
       card.classList.remove("flipped");
       const okReset = await sleep(TIMINGS.afterResetFlip, token);
       if (!okReset) return;
@@ -358,7 +382,7 @@ async function runAutoLoop(token) {
     const okBeforeFlip = await sleep(TIMINGS.beforeFlip, token);
     if (!okBeforeFlip) return;
 
-    card.classList.add("flipped");
+    if (card) card.classList.add("flipped");
     const okFlipAnim = await sleep(TIMINGS.flipAnimation, token);
     if (!okFlipAnim) return;
 
@@ -389,14 +413,14 @@ function toggleAutoMode() {
   }
 
   if (!("speechSynthesis" in window)) {
-    alert("Ваш браузер не поддерживает синтез речи.");
+    setStatusNotice("Озвучка недоступна в этом браузере");
     return;
   }
 
-  const active = getActiveIndices();
-  if (active.length === 0) {
-    alert("Список сложных слов пуст.");
-    return;
+  if (onlyHardMode && getHardWordSet().size === 0) {
+    onlyHardMode = false;
+    updateHardFilterButton();
+    setStatusNotice("Сложных слов нет — авторежим запущен по всем карточкам");
   }
 
   autoToken += 1;
@@ -408,100 +432,124 @@ function toggleAutoMode() {
 
 function toggleCardFlip() {
   stopAutoMode({ cancelSpeech: true });
-  card.classList.toggle("flipped");
+  if (card) card.classList.toggle("flipped");
 }
 
-headerFront.addEventListener("click", toggleCardFlip);
-headerBack.addEventListener("click", toggleCardFlip);
+if (headerFront) headerFront.addEventListener("click", toggleCardFlip);
+if (headerBack) headerBack.addEventListener("click", toggleCardFlip);
 
-hardBoxFront.addEventListener("click", (e) => {
-  e.stopPropagation();
-  if (e.target !== hardCheckboxFront) {
-    hardCheckboxFront.checked = !hardCheckboxFront.checked;
-    setHardWordState(currentIndex, hardCheckboxFront.checked);
-  }
-});
-
-hardBoxBack.addEventListener("click", (e) => {
-  e.stopPropagation();
-  if (e.target !== hardCheckboxBack) {
-    hardCheckboxBack.checked = !hardCheckboxBack.checked;
-    setHardWordState(currentIndex, hardCheckboxBack.checked);
-  }
-});
-
-hardCheckboxFront.addEventListener("change", (e) => {
-  e.stopPropagation();
-  setHardWordState(currentIndex, e.target.checked);
-});
-
-hardCheckboxBack.addEventListener("change", (e) => {
-  e.stopPropagation();
-  setHardWordState(currentIndex, e.target.checked);
-});
-
-speakFrontBtn.addEventListener("click", (e) => {
-  e.stopPropagation();
-  stopAutoMode({ cancelSpeech: true });
-  const item = (window.antonymsDatabase || [])[currentIndex];
-  if (item) speakGerman(item.front.de, item.front.deSentence);
-});
-
-speakBackBtn.addEventListener("click", (e) => {
-  e.stopPropagation();
-  stopAutoMode({ cancelSpeech: true });
-  const item = (window.antonymsDatabase || [])[currentIndex];
-  if (item) speakGerman(item.back.de, item.back.deSentence);
-});
-
-hardFilterBtn.addEventListener("click", () => {
-  stopAutoMode({ cancelSpeech: true });
-
-  if (!onlyHardMode) {
-    if (getHardWordSet().size === 0) {
-      alert("Список сложных слов пока пуст. Отметьте чекбокс «Сложное слово» на нужных карточках.");
-      return;
+if (hardBoxFront) {
+  hardBoxFront.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (e.target !== hardCheckboxFront && hardCheckboxFront) {
+      hardCheckboxFront.checked = !hardCheckboxFront.checked;
+      setHardWordState(currentIndex, hardCheckboxFront.checked);
     }
-    onlyHardMode = true;
-    const hardList = getActiveIndices();
-    if (!hardList.includes(currentIndex)) {
-      currentIndex = hardList[0];
-    }
-  } else {
-    onlyHardMode = false;
-  }
+  });
+}
 
-  updateHardFilterButton();
-  renderCard(currentIndex);
-});
+if (hardBoxBack) {
+  hardBoxBack.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (e.target !== hardCheckboxBack && hardCheckboxBack) {
+      hardCheckboxBack.checked = !hardCheckboxBack.checked;
+      setHardWordState(currentIndex, hardCheckboxBack.checked);
+    }
+  });
+}
+
+if (hardCheckboxFront) {
+  hardCheckboxFront.addEventListener("change", (e) => {
+    e.stopPropagation();
+    setHardWordState(currentIndex, e.target.checked);
+  });
+}
+
+if (hardCheckboxBack) {
+  hardCheckboxBack.addEventListener("change", (e) => {
+    e.stopPropagation();
+    setHardWordState(currentIndex, e.target.checked);
+  });
+}
+
+if (speakFrontBtn) {
+  speakFrontBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    stopAutoMode({ cancelSpeech: true });
+    const item = getDb()[currentIndex];
+    if (item) speakGerman(item.front.de, item.front.deSentence);
+  });
+}
+
+if (speakBackBtn) {
+  speakBackBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    stopAutoMode({ cancelSpeech: true });
+    const item = getDb()[currentIndex];
+    if (item) speakGerman(item.back.de, item.back.deSentence);
+  });
+}
+
+if (hardFilterBtn) {
+  hardFilterBtn.addEventListener("click", () => {
+    stopAutoMode({ cancelSpeech: true });
+
+    if (!onlyHardMode) {
+      if (getHardWordSet().size === 0) {
+        setStatusNotice("Список сложных слов пока пуст — отметьте чекбокс на нужной карточке");
+        return;
+      }
+      onlyHardMode = true;
+      const hardList = getActiveIndices();
+      if (!hardList.includes(currentIndex)) {
+        currentIndex = hardList[0];
+      }
+    } else {
+      onlyHardMode = false;
+    }
+
+    updateHardFilterButton();
+    renderCard(currentIndex);
+  });
+}
 
 if (autoBtn) {
   autoBtn.addEventListener("click", toggleAutoMode);
 }
 
-document.getElementById("nextBtn").addEventListener("click", () => {
-  stopAutoMode({ cancelSpeech: true });
-  stepCard(1);
-});
+const nextBtn = document.getElementById("nextBtn");
+const prevBtn = document.getElementById("prevBtn");
+const randomBtn = document.getElementById("randomBtn");
 
-document.getElementById("prevBtn").addEventListener("click", () => {
-  stopAutoMode({ cancelSpeech: true });
-  stepCard(-1);
-});
+if (nextBtn) {
+  nextBtn.addEventListener("click", () => {
+    stopAutoMode({ cancelSpeech: true });
+    stepCard(1);
+  });
+}
 
-document.getElementById("randomBtn").addEventListener("click", () => {
-  stopAutoMode({ cancelSpeech: true });
-  const active = getActiveIndices();
-  if (active.length <= 1) return;
+if (prevBtn) {
+  prevBtn.addEventListener("click", () => {
+    stopAutoMode({ cancelSpeech: true });
+    stepCard(-1);
+  });
+}
 
-  let nextIdx;
-  do {
-    nextIdx = active[Math.floor(Math.random() * active.length)];
-  } while (nextIdx === currentIndex);
+if (randomBtn) {
+  randomBtn.addEventListener("click", () => {
+    stopAutoMode({ cancelSpeech: true });
+    const active = getActiveIndices();
+    if (active.length <= 1) return;
 
-  currentIndex = nextIdx;
-  renderCard(currentIndex);
-});
+    let nextIdx;
+    do {
+      nextIdx = active[Math.floor(Math.random() * active.length)];
+    } while (nextIdx === currentIndex);
+
+    currentIndex = nextIdx;
+    renderCard(currentIndex);
+  });
+}
 
 updateHardFilterButton();
 updateAutoButton();
