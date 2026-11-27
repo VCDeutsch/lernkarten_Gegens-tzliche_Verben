@@ -1,21 +1,52 @@
 const STORAGE_KEY_HARD_WORDS = "german_antonyms_hard_words_v1";
+let memoryHardWords = new Set();
 
-// Загружаем сохранённый список индексов сложных слов
-function loadHardWordIndices() {
+function isStorageAvailable() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_HARD_WORDS);
+    const testKey = "__storage_test__";
+    window.localStorage.setItem(testKey, "1");
+    window.localStorage.removeItem(testKey);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+const canUseStorage = isStorageAvailable();
+
+function loadHardWordIndices() {
+  const maxLen = Array.isArray(window.antonymsDatabase) ? window.antonymsDatabase.length : 0;
+  if (!canUseStorage) return new Set();
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY_HARD_WORDS);
     if (!raw) return new Set();
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return new Set();
     return new Set(
-      parsed.filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < antonymsDatabase.length)
+      parsed.filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < maxLen)
     );
   } catch (e) {
     return new Set();
   }
 }
 
-const hardWordIndices = loadHardWordIndices();
+function getHardWordSet() {
+  return canUseStorage ? persistedHardWords : memoryHardWords;
+}
+
+function saveHardWordSet(set) {
+  if (!canUseStorage) {
+    memoryHardWords = new Set(set);
+    return;
+  }
+  try {
+    window.localStorage.setItem(STORAGE_KEY_HARD_WORDS, JSON.stringify([...set]));
+  } catch (e) {
+    memoryHardWords = new Set(set);
+  }
+}
+
+const persistedHardWords = loadHardWordIndices();
 let onlyHardMode = false;
 let currentIndex = 0;
 
@@ -60,25 +91,18 @@ const TIMINGS = {
   beforeNextCard: 1400
 };
 
-function saveHardWordIndices() {
-  try {
-    localStorage.setItem(STORAGE_KEY_HARD_WORDS, JSON.stringify([...hardWordIndices]));
-  } catch (e) {
-    // игнорируем ошибки хранилища
-  }
-}
-
-// Возвращает массив индексов карточек для текущего режима (все или только сложные)
 function getActiveIndices() {
+  const db = window.antonymsDatabase || [];
+  const hardSet = getHardWordSet();
   if (!onlyHardMode) {
-    return antonymsDatabase.map((_, idx) => idx);
+    return db.map((_, idx) => idx);
   }
-  return [...hardWordIndices].sort((a, b) => a - b);
+  return [...hardSet].sort((a, b) => a - b);
 }
 
 function updateHardFilterButton() {
   if (!hardFilterBtn) return;
-  const count = hardWordIndices.size;
+  const count = getHardWordSet().size;
   hardFilterBtn.textContent = onlyHardMode
     ? `★ Только сложные (${count})`
     : `★ Сложные (${count})`;
@@ -92,22 +116,22 @@ function updateHardFilterButton() {
 }
 
 function syncHardCheckboxes(index) {
-  const isHard = hardWordIndices.has(index);
-  hardCheckboxFront.checked = isHard;
-  hardCheckboxBack.checked = isHard;
+  const isHard = getHardWordSet().has(index);
+  if (hardCheckboxFront) hardCheckboxFront.checked = isHard;
+  if (hardCheckboxBack) hardCheckboxBack.checked = isHard;
 }
 
 function setHardWordState(index, checked) {
+  const hardSet = getHardWordSet();
   if (checked) {
-    hardWordIndices.add(index);
+    hardSet.add(index);
   } else {
-    hardWordIndices.delete(index);
+    hardSet.delete(index);
   }
-  saveHardWordIndices();
+  saveHardWordSet(hardSet);
   syncHardCheckboxes(currentIndex);
   updateHardFilterButton();
 
-  // Если мы в режиме «Только сложные» и сняли галочку со слова
   if (onlyHardMode && !checked) {
     const active = getActiveIndices();
     if (active.length === 0) {
@@ -124,21 +148,18 @@ function setHardWordState(index, checked) {
   }
 }
 
-// Удаляет HTML-теги из предложения перед отправкой в синтезатор речи
 function stripHtml(html) {
   const tmp = document.createElement("div");
   tmp.innerHTML = html;
   return tmp.textContent || tmp.innerText || "";
 }
 
-// Остановка текущей озвучки
 function stopSpeech() {
   if ("speechSynthesis" in window) {
     window.speechSynthesis.cancel();
   }
 }
 
-// Обновление внешнего вида кнопки «Авто»
 function updateAutoButton() {
   if (!autoBtn) return;
   if (isAutoPlaying) {
@@ -150,7 +171,6 @@ function updateAutoButton() {
   }
 }
 
-// Остановка авторежима и отмена ожидающих шагов
 function stopAutoMode({ cancelSpeech = true } = {}) {
   autoToken += 1;
   isAutoPlaying = false;
@@ -269,12 +289,12 @@ function speakGerman(verb, sentenceHtml) {
   window.speechSynthesis.speak(verbUtterance);
 }
 
-// Отрисовка текущей карточки
 function renderCard(index) {
+  const db = window.antonymsDatabase || [];
   stopSpeech();
   card.classList.remove("flipped");
 
-  const item = antonymsDatabase[index];
+  const item = db[index];
   if (!item) return;
 
   frontDeVerb.textContent = item.front.de;
@@ -294,11 +314,10 @@ function renderCard(index) {
     const pos = active.indexOf(index);
     counterEl.textContent = `Сложное слово ${pos + 1} из ${active.length}`;
   } else {
-    counterEl.textContent = `Карточка ${index + 1} из ${antonymsDatabase.length}`;
+    counterEl.textContent = `Карточка ${index + 1} из ${db.length}`;
   }
 }
 
-// Переход на следующую/предыдущую карточку в активном списке
 function stepCard(delta) {
   const active = getActiveIndices();
   if (active.length === 0) return;
@@ -313,8 +332,8 @@ function stepCard(delta) {
   renderCard(currentIndex);
 }
 
-// Основной цикл авторежима
 async function runAutoLoop(token) {
+  const db = window.antonymsDatabase || [];
   while (isAutoPlaying && token === autoToken) {
     const active = getActiveIndices();
     if (active.length === 0) break;
@@ -324,7 +343,7 @@ async function runAutoLoop(token) {
       renderCard(currentIndex);
     }
 
-    const item = antonymsDatabase[currentIndex];
+    const item = db[currentIndex];
     if (!item) break;
 
     if (card.classList.contains("flipped")) {
@@ -387,7 +406,6 @@ function toggleAutoMode() {
   runAutoLoop(currentToken);
 }
 
-// Переворот по клику на голубую плашку
 function toggleCardFlip() {
   stopAutoMode({ cancelSpeech: true });
   card.classList.toggle("flipped");
@@ -396,7 +414,6 @@ function toggleCardFlip() {
 headerFront.addEventListener("click", toggleCardFlip);
 headerBack.addEventListener("click", toggleCardFlip);
 
-// Клик по плашке чекбокса не должен переворачивать карточку
 hardBoxFront.addEventListener("click", (e) => {
   e.stopPropagation();
   if (e.target !== hardCheckboxFront) {
@@ -423,27 +440,25 @@ hardCheckboxBack.addEventListener("change", (e) => {
   setHardWordState(currentIndex, e.target.checked);
 });
 
-// Ручная озвучка
 speakFrontBtn.addEventListener("click", (e) => {
   e.stopPropagation();
   stopAutoMode({ cancelSpeech: true });
-  const item = antonymsDatabase[currentIndex];
-  speakGerman(item.front.de, item.front.deSentence);
+  const item = (window.antonymsDatabase || [])[currentIndex];
+  if (item) speakGerman(item.front.de, item.front.deSentence);
 });
 
 speakBackBtn.addEventListener("click", (e) => {
   e.stopPropagation();
   stopAutoMode({ cancelSpeech: true });
-  const item = antonymsDatabase[currentIndex];
-  speakGerman(item.back.de, item.back.deSentence);
+  const item = (window.antonymsDatabase || [])[currentIndex];
+  if (item) speakGerman(item.back.de, item.back.deSentence);
 });
 
-// Переключение режима «Только сложные слова»
 hardFilterBtn.addEventListener("click", () => {
   stopAutoMode({ cancelSpeech: true });
 
   if (!onlyHardMode) {
-    if (hardWordIndices.size === 0) {
+    if (getHardWordSet().size === 0) {
       alert("Список сложных слов пока пуст. Отметьте чекбокс «Сложное слово» на нужных карточках.");
       return;
     }
@@ -464,7 +479,6 @@ if (autoBtn) {
   autoBtn.addEventListener("click", toggleAutoMode);
 }
 
-// Навигация
 document.getElementById("nextBtn").addEventListener("click", () => {
   stopAutoMode({ cancelSpeech: true });
   stepCard(1);
@@ -489,7 +503,6 @@ document.getElementById("randomBtn").addEventListener("click", () => {
   renderCard(currentIndex);
 });
 
-// Инициализация
 updateHardFilterButton();
 updateAutoButton();
 renderCard(currentIndex);
