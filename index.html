@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gegensätzliche Verben — Карточки антонимов</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <div class="app-wrapper">
+    <!-- Верхний баннер -->
+    <header class="top-banner">
+      <span class="banner-rays left"></span>
+      <h1>Gegensätzliche <span class="highlight-yellow">Verben</span></h1>
+      <span class="banner-rays right"></span>
+    </header>
+
+    <!-- Панель навигации и счетчик -->
+    <div class="status-bar">
+      <span id="card-counter">Карточка 1 из 204</span>
+      <span class="hint-text">Нажмите на голубую плашку со словом, чтобы перевернуть карточку ↔</span>
+    </div>
+
+    <!-- Сцена с переворачивающейся карточкой -->
+    <div class="scene">
+      <div class="card" id="flashcard">
+        <div class="card-inner">
+
+          <!-- ЛИЦЕВАЯ СТОРОНА (Слово 1) -->
+          <div class="card-face card-front">
+            <div class="card-header" id="header-front" title="Нажмите, чтобы перевернуть карточку">
+              <div class="de-verb" id="front-de-verb">schreiben</div>
+              <button type="button" class="speak-btn" id="speak-front" title="Озвучить на немецком">
+                🔊 <span class="speak-label">DE</span>
+              </button>
+            </div>
+
+            <div class="card-body">
+              <!-- Немецкий блок (сверху) -->
+              <div class="de-section">
+                <p class="de-sentence" id="front-de-sentence">
+                  Ich <span class="verb-red">schreibe</span> das Wort mit einem Bleistift.
+                </p>
+              </div>
+
+              <div class="divider"></div>
+
+              <!-- Русский блок (снизу) -->
+              <div class="ru-section">
+                <div class="ru-verb" id="front-ru-verb">писать</div>
+                <p class="ru-sentence" id="front-ru-sentence">Я пишу слово карандашом.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- ОБРАТНАЯ СТОРОНА (Противоположное слово 2) -->
+          <div class="card-face card-back">
+            <div class="card-header" id="header-back" title="Нажмите, чтобы перевернуть обратно">
+              <div class="de-verb" id="back-de-verb">ausradieren</div>
+              <button type="button" class="speak-btn" id="speak-back" title="Озвучить на немецком">
+                🔊 <span class="speak-label">DE</span>
+              </button>
+            </div>
+
+            <div class="card-body">
+              <!-- Немецкий блок (сверху) -->
+              <div class="de-section">
+                <p class="de-sentence" id="back-de-sentence">
+                  Ich <span class="verb-red">radiere</span> das Wort <span class="verb-red">aus</span>.
+                </p>
+              </div>
+
+              <div class="divider"></div>
+
+              <!-- Русский блок (снизу) -->
+              <div class="ru-section">
+                <div class="ru-verb" id="back-ru-verb">стирать (ластиком)</div>
+                <p class="ru-sentence" id="back-ru-sentence">Я стираю слово.</p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Кнопки управления -->
+    <div class="controls">
+      <button type="button" class="nav-btn" id="prevBtn">← Предыдущая</button>
+      <button type="button" class="nav-btn random-btn" id="randomBtn">🔀 Случайная</button>
+      <button type="button" class="nav-btn auto-btn" id="autoBtn">▶ Авто</button>
+      <button type="button" class="nav-btn" id="nextBtn">Следующая →</button>
+    </div>
+  </div>
+
+  <script src="antonyms_db.js"></script>
+  <script src="script.js"></script>
+</body>
+
+</html>
