@@ -1,11 +1,21 @@
 const STORAGE_KEY_HARD_WORDS = "german_antonyms_hard_words_v1";
 let memoryHardWords = new Set();
 
+function getDb() {
+  if (typeof antonymsDatabase !== "undefined" && Array.isArray(antonymsDatabase)) {
+    return antonymsDatabase;
+  }
+  if (Array.isArray(window.antonymsDatabase)) {
+    return window.antonymsDatabase;
+  }
+  return [];
+}
+
 function isStorageAvailable() {
   try {
-    const testKey = "__storage_test__";
-    window.localStorage.setItem(testKey, "1");
-    window.localStorage.removeItem(testKey);
+    const key = "__de_antonyms_test__";
+    window.localStorage.setItem(key, "1");
+    window.localStorage.removeItem(key);
     return true;
   } catch (e) {
     return false;
@@ -13,10 +23,6 @@ function isStorageAvailable() {
 }
 
 const canUseStorage = isStorageAvailable();
-
-function getDb() {
-  return Array.isArray(window.antonymsDatabase) ? window.antonymsDatabase : [];
-}
 
 function loadHardWordIndices() {
   const maxLen = getDb().length;
@@ -66,27 +72,23 @@ const headerBack = document.getElementById("header-back");
 const autoBtn = document.getElementById("autoBtn");
 const hardFilterBtn = document.getElementById("hardFilterBtn");
 
-// Чекбоксы и контейнеры «Сложное слово»
 const hardBoxFront = document.getElementById("hard-box-front");
 const hardBoxBack = document.getElementById("hard-box-back");
 const hardCheckboxFront = document.getElementById("hard-checkbox-front");
 const hardCheckboxBack = document.getElementById("hard-checkbox-back");
 
-// Лицевая сторона
 const frontDeVerb = document.getElementById("front-de-verb");
 const frontDeSentence = document.getElementById("front-de-sentence");
 const frontRuVerb = document.getElementById("front-ru-verb");
 const frontRuSentence = document.getElementById("front-ru-sentence");
 const speakFrontBtn = document.getElementById("speak-front");
 
-// Обратная сторона
 const backDeVerb = document.getElementById("back-de-verb");
 const backDeSentence = document.getElementById("back-de-sentence");
 const backRuVerb = document.getElementById("back-ru-verb");
 const backRuSentence = document.getElementById("back-ru-sentence");
 const speakBackBtn = document.getElementById("speak-back");
 
-// Настройки пауз (в миллисекундах)
 const TIMINGS = {
   afterResetFlip: 750,
   beforeFlip: 1000,
@@ -153,20 +155,28 @@ function setHardWordState(index, checked) {
       renderCard(currentIndex);
     } else {
       const pos = hardList.indexOf(currentIndex);
-      counterEl.textContent = `Сложное слово ${pos + 1} из ${hardList.length}`;
+      if (counterEl) {
+        counterEl.textContent = `Сложное слово ${pos + 1} из ${hardList.length}`;
+      }
     }
   }
 }
 
 function stripHtml(html) {
   const tmp = document.createElement("div");
-  tmp.innerHTML = html;
+  tmp.innerHTML = html || "";
   return tmp.textContent || tmp.innerText || "";
 }
 
 function stopSpeech() {
-  if ("speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
+  try {
+    if ("speechSynthesis" in window) {
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+      }
+    }
+  } catch (e) {
+    // игнорируем сбои speechSynthesis
   }
 }
 
@@ -210,12 +220,7 @@ function sleep(ms, token) {
 
 function speakSideAndWait(verb, sentenceHtml, token) {
   return new Promise((resolve) => {
-    if (!("speechSynthesis" in window)) {
-      resolve(false);
-      return;
-    }
-
-    if (token !== autoToken) {
+    if (!("speechSynthesis" in window) || token !== autoToken) {
       resolve(false);
       return;
     }
@@ -306,7 +311,6 @@ function renderCard(index) {
   const safeIndex = ((index % db.length) + db.length) % db.length;
   currentIndex = safeIndex;
 
-  stopSpeech();
   if (card) card.classList.remove("flipped");
 
   const item = db[safeIndex];
@@ -324,14 +328,17 @@ function renderCard(index) {
 
   syncHardCheckboxes(safeIndex);
 
-  if (onlyHardMode) {
-    const active = getActiveIndices();
-    const pos = active.indexOf(safeIndex);
-    if (counterEl && pos !== -1) {
-      counterEl.textContent = `Сложное слово ${pos + 1} из ${active.length}`;
+  if (counterEl) {
+    if (onlyHardMode) {
+      const active = getActiveIndices();
+      const pos = active.indexOf(safeIndex);
+      counterEl.textContent =
+        pos !== -1
+          ? `Сложное слово ${pos + 1} из ${active.length}`
+          : `Карточка ${safeIndex + 1} из ${db.length}`;
+    } else {
+      counterEl.textContent = `Карточка ${safeIndex + 1} из ${db.length}`;
     }
-  } else if (counterEl) {
-    counterEl.textContent = `Карточка ${safeIndex + 1} из ${db.length}`;
   }
 }
 
@@ -523,21 +530,21 @@ const randomBtn = document.getElementById("randomBtn");
 
 if (nextBtn) {
   nextBtn.addEventListener("click", () => {
-    stopAutoMode({ cancelSpeech: true });
+    stopAutoMode({ cancelSpeech: false });
     stepCard(1);
   });
 }
 
 if (prevBtn) {
   prevBtn.addEventListener("click", () => {
-    stopAutoMode({ cancelSpeech: true });
+    stopAutoMode({ cancelSpeech: false });
     stepCard(-1);
   });
 }
 
 if (randomBtn) {
   randomBtn.addEventListener("click", () => {
-    stopAutoMode({ cancelSpeech: true });
+    stopAutoMode({ cancelSpeech: false });
     const active = getActiveIndices();
     if (active.length <= 1) return;
 
