@@ -84,6 +84,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   width: 100%;
   max-width: 640px;
   font-size: 14px;
@@ -146,8 +147,8 @@ body {
 /* Голубая шапка карточки со словом — кликабельная зона переворота */
 .card-header {
   background: #cbe6ff;
-  padding: 20px 115px;
-  min-height: 92px;
+  padding: 20px 120px;
+  min-height: 96px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -165,6 +166,45 @@ body {
 
 .card-header:active {
   background: #a5d3fe;
+}
+
+/* Блок «Сложное слово» + чекбокс в верхнем левом углу плашки */
+.hard-word-box {
+  position: absolute;
+  left: 14px;
+  top: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 2px solid #083b84;
+  border-radius: 12px;
+  padding: 4px 8px;
+  box-shadow: 0 3px 8px rgba(8, 59, 132, 0.12);
+  cursor: pointer;
+  z-index: 5;
+  transition: transform 0.14s ease, background-color 0.2s ease;
+}
+
+.hard-word-box:hover {
+  background: #ffffff;
+  transform: scale(1.03);
+}
+
+.hard-word-label {
+  font-size: 10px;
+  font-weight: 800;
+  color: #062c6e;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.hard-word-checkbox {
+  width: 17px;
+  height: 17px;
+  accent-color: #083b84;
+  cursor: pointer;
 }
 
 .de-verb {
@@ -281,19 +321,19 @@ body {
 /* Нижние кнопки управления */
 .controls {
   display: flex;
-  gap: 16px;
+  gap: 12px;
   flex-wrap: wrap;
   justify-content: center;
   margin-top: 6px;
 }
 
 .nav-btn {
-  padding: 12px 24px;
+  padding: 12px 20px;
   border: 3px solid #083b84;
   border-radius: 16px;
   background: #ffffff;
   color: #083b84;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(8, 59, 132, 0.1);
@@ -334,6 +374,23 @@ body {
   color: #ffd43b;
 }
 
+.hard-filter-btn {
+  background: #fff4e6;
+  border-color: #083b84;
+  color: #7c2d12;
+}
+
+.hard-filter-btn:hover {
+  background: #ffe8cc;
+  color: #7c2d12;
+}
+
+.hard-filter-btn.active {
+  background: #d9480f;
+  border-color: #083b84;
+  color: #ffffff;
+}
+
 @media (max-width: 600px) {
   .scene {
     height: 430px;
@@ -345,8 +402,16 @@ body {
   }
   .card-header {
     justify-content: center;
-    padding: 48px 16px 16px;
+    padding: 54px 16px 16px;
     min-height: auto;
+  }
+  .hard-word-box {
+    left: 10px;
+    top: 10px;
+    padding: 3px 7px;
+  }
+  .hard-word-label {
+    font-size: 9px;
   }
   .speak-btn {
     position: absolute;
