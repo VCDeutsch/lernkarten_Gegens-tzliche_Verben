@@ -65,7 +65,9 @@ let autoToken = 0;
 
 // Элементы DOM
 const card = document.getElementById("flashcard");
-const counterEl = document.getElementById("card-counter");
+const counterPrefixEl = document.getElementById("counter-prefix");
+const counterSuffixEl = document.getElementById("counter-suffix");
+const cardNumberInput = document.getElementById("card-number-input");
 const hintTextEl = document.getElementById("hint-text");
 const headerFront = document.getElementById("header-front");
 const headerBack = document.getElementById("header-back");
@@ -112,6 +114,26 @@ function getActiveIndices() {
   return db.map((_, idx) => idx);
 }
 
+function updateCounterDisplay(index) {
+  const db = getDb();
+  if (db.length === 0) return;
+
+  if (onlyHardMode) {
+    const active = getActiveIndices();
+    const pos = active.indexOf(index);
+    if (pos !== -1) {
+      if (counterPrefixEl) counterPrefixEl.textContent = "Сложное слово";
+      if (cardNumberInput) cardNumberInput.value = String(pos + 1);
+      if (counterSuffixEl) counterSuffixEl.textContent = `из ${active.length}`;
+      return;
+    }
+  }
+
+  if (counterPrefixEl) counterPrefixEl.textContent = "Карточка";
+  if (cardNumberInput) cardNumberInput.value = String(index + 1);
+  if (counterSuffixEl) counterSuffixEl.textContent = `из ${db.length}`;
+}
+
 function updateHardFilterButton() {
   if (!hardFilterBtn) return;
   const count = getHardWordSet().size;
@@ -154,10 +176,7 @@ function setHardWordState(index, checked) {
       currentIndex = hardList[0];
       renderCard(currentIndex);
     } else {
-      const pos = hardList.indexOf(currentIndex);
-      if (counterEl) {
-        counterEl.textContent = `Сложное слово ${pos + 1} из ${hardList.length}`;
-      }
+      updateCounterDisplay(currentIndex);
     }
   }
 }
@@ -327,19 +346,68 @@ function renderCard(index) {
   if (backRuSentence) backRuSentence.textContent = item.back.ruSentence;
 
   syncHardCheckboxes(safeIndex);
+  updateCounterDisplay(safeIndex);
+}
 
-  if (counterEl) {
-    if (onlyHardMode) {
-      const active = getActiveIndices();
-      const pos = active.indexOf(safeIndex);
-      counterEl.textContent =
-        pos !== -1
-          ? `Сложное слово ${pos + 1} из ${active.length}`
-          : `Карточка ${safeIndex + 1} из ${db.length}`;
-    } else {
-      counterEl.textContent = `Карточка ${safeIndex + 1} из ${db.length}`;
-    }
+// Переход по введённому номеру карточки
+function jumpToInputCard() {
+  const db = getDb();
+  if (db.length === 0 || !cardNumberInput) return;
+
+  const rawValue = cardNumberInput.value.trim();
+  const num = parseInt(rawValue, 10);
+
+  if (Number.isNaN(num)) {
+    updateCounterDisplay(currentIndex);
+    return;
   }
+
+  stopAutoMode({ cancelSpeech: false });
+
+  if (onlyHardMode) {
+    const active = getActiveIndices();
+    if (active.length === 0) {
+      updateCounterDisplay(currentIndex);
+      return;
+    }
+    const clampedPos = Math.min(Math.max(num, 1), active.length) - 1;
+    currentIndex = active[clampedPos];
+    renderCard(currentIndex);
+    return;
+  }
+
+  const clampedIndex = Math.min(Math.max(num, 1), db.length) - 1;
+  currentIndex = clampedIndex;
+  renderCard(currentIndex);
+}
+
+if (cardNumberInput) {
+  // Выделяем текущее число при клике для удобного ввода нового
+  cardNumberInput.addEventListener("focus", () => {
+    cardNumberInput.select();
+  });
+
+  // Оставляем только цифры при вводе
+  cardNumberInput.addEventListener("input", () => {
+    cardNumberInput.value = cardNumberInput.value.replace(/\D+/g, "");
+  });
+
+  // Переход по нажатию Enter и возврат значения по Escape
+  cardNumberInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      jumpToInputCard();
+      cardNumberInput.blur();
+    } else if (e.key === "Escape") {
+      updateCounterDisplay(currentIndex);
+      cardNumberInput.blur();
+    }
+  });
+
+  // Если пользователь ввёл номер и кликнул мимо поля — тоже переходим
+  cardNumberInput.addEventListener("blur", () => {
+    jumpToInputCard();
+  });
 }
 
 function stepCard(delta) {

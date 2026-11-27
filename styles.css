@@ -93,6 +93,37 @@ body {
   padding: 0 8px;
 }
 
+.counter-wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.card-number-input {
+  width: 44px;
+  padding: 2px 4px;
+  border: 1.5px solid #93c5fd;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #062c6e;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.card-number-input:hover {
+  border-color: #083b84;
+}
+
+.card-number-input:focus {
+  border-color: #083b84;
+  box-shadow: 0 0 0 3px rgba(8, 59, 132, 0.16);
+}
+
 /* 3D-сцена карточки с перспективой */
 .scene {
   width: 100%;

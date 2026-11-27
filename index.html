@@ -17,9 +17,21 @@
       <span class="banner-rays right"></span>
     </header>
 
-    <!-- Панель навигации и счетчик -->
+    <!-- Панель навигации и счетчик с прямым вводом номера -->
     <div class="status-bar">
-      <span id="card-counter">Карточка 1 из 204</span>
+      <div class="counter-wrapper" id="card-counter">
+        <span id="counter-prefix">Карточка</span>
+        <input
+          type="text"
+          inputmode="numeric"
+          id="card-number-input"
+          class="card-number-input"
+          value="1"
+          aria-label="Номер карточки"
+          title="Введите номер карточки и нажмите Enter"
+        />
+        <span id="counter-suffix">из 204</span>
+      </div>
       <span class="hint-text" id="hint-text">Нажмите на голубую плашку со словом, чтобы перевернуть карточку ↔</span>
     </div>
 
