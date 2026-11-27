@@ -31,13 +31,7 @@
           <!-- ЛИЦЕВАЯ СТОРОНА (Слово 1) -->
           <div class="card-face card-front">
             <div class="card-header" id="header-front" title="Нажмите, чтобы перевернуть карточку">
-              <div class="hard-word-box" id="hard-box-front">
-                <span class="hard-word-label">Сложное слово</span>
-                <input type="checkbox" class="hard-word-checkbox" id="hard-checkbox-front" aria-label="Сложное слово" />
-              </div>
-
               <div class="de-verb" id="front-de-verb">schreiben</div>
-
               <button type="button" class="speak-btn" id="speak-front" title="Озвучить на немецком">
                 🔊 <span class="speak-label">DE</span>
               </button>
@@ -53,10 +47,18 @@
 
               <div class="divider"></div>
 
-              <!-- Русский блок (снизу) -->
+              <!-- Русский блок (по центру) -->
               <div class="ru-section">
                 <div class="ru-verb" id="front-ru-verb">писать</div>
                 <p class="ru-sentence" id="front-ru-sentence">Я пишу слово карандашом.</p>
+              </div>
+
+              <!-- Чекбокс «Сложное слово» внизу карточки -->
+              <div class="hard-word-footer">
+                <div class="hard-word-box" id="hard-box-front">
+                  <span class="hard-word-label">Сложное слово</span>
+                  <input type="checkbox" class="hard-word-checkbox" id="hard-checkbox-front" aria-label="Сложное слово" />
+                </div>
               </div>
             </div>
           </div>
@@ -64,13 +66,7 @@
           <!-- ОБРАТНАЯ СТОРОНА (Противоположное слово 2) -->
           <div class="card-face card-back">
             <div class="card-header" id="header-back" title="Нажмите, чтобы перевернуть обратно">
-              <div class="hard-word-box" id="hard-box-back">
-                <span class="hard-word-label">Сложное слово</span>
-                <input type="checkbox" class="hard-word-checkbox" id="hard-checkbox-back" aria-label="Сложное слово" />
-              </div>
-
               <div class="de-verb" id="back-de-verb">ausradieren</div>
-
               <button type="button" class="speak-btn" id="speak-back" title="Озвучить на немецком">
                 🔊 <span class="speak-label">DE</span>
               </button>
@@ -86,10 +82,18 @@
 
               <div class="divider"></div>
 
-              <!-- Русский блок (снизу) -->
+              <!-- Русский блок (по центру) -->
               <div class="ru-section">
                 <div class="ru-verb" id="back-ru-verb">стирать (ластиком)</div>
                 <p class="ru-sentence" id="back-ru-sentence">Я стираю слово.</p>
+              </div>
+
+              <!-- Чекбокс «Сложное слово» внизу карточки -->
+              <div class="hard-word-footer">
+                <div class="hard-word-box" id="hard-box-back">
+                  <span class="hard-word-label">Сложное слово</span>
+                  <input type="checkbox" class="hard-word-checkbox" id="hard-checkbox-back" aria-label="Сложное слово" />
+                </div>
               </div>
             </div>
           </div>
