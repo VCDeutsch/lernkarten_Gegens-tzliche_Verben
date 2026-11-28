@@ -104,8 +104,8 @@ const TIMINGS = {
 
 // Скорость произношения (1.0 — стандартная)
 const SPEECH_RATES = {
-  verb: 0.75,
-  sentence: 0.85
+  verb: 0.55,
+  sentence: 0.55
 };
 
 function setStatusNotice(text) {
