@@ -308,11 +308,11 @@ function speakGerman(verb, sentenceHtml) {
 
   const verbUtterance = new SpeechSynthesisUtterance(verb);
   verbUtterance.lang = "de-DE";
-  verbUtterance.rate = 0.75;
+  verbUtterance.rate = 0.65;
 
   const sentenceUtterance = new SpeechSynthesisUtterance(cleanSentence);
   sentenceUtterance.lang = "de-DE";
-  sentenceUtterance.rate = 0.85;
+  sentenceUtterance.rate = 0.65;
 
   verbUtterance.onend = () => {
     setTimeout(() => {
