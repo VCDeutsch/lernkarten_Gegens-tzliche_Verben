@@ -99,7 +99,7 @@ const speakBackBtn = document.getElementById("speak-back");
 
 const TIMINGS = {
   afterResetFlip: 750,
-  beforeFlip: 2000,
+  beforeFlip: 3000,
   flipAnimation: 900,
   afterFlipBeforeSpeak: 900,
   beforeNextCard: 1400,
@@ -273,7 +273,7 @@ function speakSideAndWait(verb, sentenceHtml, token) {
 
     const verbUtterance = new SpeechSynthesisUtterance(verb);
     verbUtterance.lang = "de-DE";
-    verbUtterance.rate = 0.65;
+    verbUtterance.rate = 0.55;
 
     const sentenceUtterance = new SpeechSynthesisUtterance(cleanSentence);
     sentenceUtterance.lang = "de-DE";
@@ -316,7 +316,7 @@ function speakGerman(verb, sentenceHtml) {
 
   const verbUtterance = new SpeechSynthesisUtterance(verb);
   verbUtterance.lang = "de-DE";
-  verbUtterance.rate = 0.65;
+  verbUtterance.rate = 0.55;
 
   const sentenceUtterance = new SpeechSynthesisUtterance(cleanSentence);
   sentenceUtterance.lang = "de-DE";
