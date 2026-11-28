@@ -99,9 +99,9 @@ const speakBackBtn = document.getElementById("speak-back");
 
 const TIMINGS = {
   afterResetFlip: 750,
-  beforeFlip: 1000,
+  beforeFlip: 2000,
   flipAnimation: 900,
-  afterFlipBeforeSpeak: 500,
+  afterFlipBeforeSpeak: 900,
   beforeNextCard: 1400,
 };
 
