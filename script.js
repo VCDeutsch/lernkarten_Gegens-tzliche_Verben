@@ -2,7 +2,10 @@ const STORAGE_KEY_HARD_WORDS = "german_antonyms_hard_words_v1";
 let memoryHardWords = new Set();
 
 function getDb() {
-  if (typeof antonymsDatabase !== "undefined" && Array.isArray(antonymsDatabase)) {
+  if (
+    typeof antonymsDatabase !== "undefined" &&
+    Array.isArray(antonymsDatabase)
+  ) {
     return antonymsDatabase;
   }
   if (Array.isArray(window.antonymsDatabase)) {
@@ -33,7 +36,7 @@ function loadHardWordIndices() {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return new Set();
     return new Set(
-      parsed.filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < maxLen)
+      parsed.filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < maxLen),
     );
   } catch (e) {
     return new Set();
@@ -50,7 +53,10 @@ function saveHardWordSet(set) {
     return;
   }
   try {
-    window.localStorage.setItem(STORAGE_KEY_HARD_WORDS, JSON.stringify([...set]));
+    window.localStorage.setItem(
+      STORAGE_KEY_HARD_WORDS,
+      JSON.stringify([...set]),
+    );
   } catch (e) {
     memoryHardWords = new Set(set);
   }
@@ -96,7 +102,7 @@ const TIMINGS = {
   beforeFlip: 1000,
   flipAnimation: 900,
   afterFlipBeforeSpeak: 500,
-  beforeNextCard: 1400
+  beforeNextCard: 1400,
 };
 
 function setStatusNotice(text) {
@@ -109,7 +115,9 @@ function getActiveIndices() {
   const db = getDb();
   const hardSet = getHardWordSet();
   if (onlyHardMode && hardSet.size > 0) {
-    return [...hardSet].filter((idx) => idx >= 0 && idx < db.length).sort((a, b) => a - b);
+    return [...hardSet]
+      .filter((idx) => idx >= 0 && idx < db.length)
+      .sort((a, b) => a - b);
   }
   return db.map((_, idx) => idx);
 }
@@ -145,7 +153,7 @@ function updateHardFilterButton() {
   setStatusNotice(
     onlyHardMode
       ? "Режим сложных слов: кликните по голубой плашке для переворота ↔"
-      : "Нажмите на голубую плашку со словом, чтобы перевернуть карточку ↔"
+      : "Нажмите на голубую плашку со словом, чтобы перевернуть карточку ↔",
   );
 }
 
@@ -265,11 +273,11 @@ function speakSideAndWait(verb, sentenceHtml, token) {
 
     const verbUtterance = new SpeechSynthesisUtterance(verb);
     verbUtterance.lang = "de-DE";
-    verbUtterance.rate = 0.75;
+    verbUtterance.rate = 0.65;
 
     const sentenceUtterance = new SpeechSynthesisUtterance(cleanSentence);
     sentenceUtterance.lang = "de-DE";
-    sentenceUtterance.rate = 0.85;
+    sentenceUtterance.rate = 0.65;
 
     verbUtterance.onerror = () => done(false);
     sentenceUtterance.onerror = () => done(false);
@@ -451,7 +459,11 @@ async function runAutoLoop(token) {
       if (!okReset) return;
     }
 
-    const okFront = await speakSideAndWait(item.front.de, item.front.deSentence, token);
+    const okFront = await speakSideAndWait(
+      item.front.de,
+      item.front.deSentence,
+      token,
+    );
     if (!okFront) return;
 
     const okBeforeFlip = await sleep(TIMINGS.beforeFlip, token);
@@ -464,7 +476,11 @@ async function runAutoLoop(token) {
     const okAfterFlip = await sleep(TIMINGS.afterFlipBeforeSpeak, token);
     if (!okAfterFlip) return;
 
-    const okBack = await speakSideAndWait(item.back.de, item.back.deSentence, token);
+    const okBack = await speakSideAndWait(
+      item.back.de,
+      item.back.deSentence,
+      token,
+    );
     if (!okBack) return;
 
     const okBeforeNext = await sleep(TIMINGS.beforeNextCard, token);
@@ -571,7 +587,9 @@ if (hardFilterBtn) {
 
     if (!onlyHardMode) {
       if (getHardWordSet().size === 0) {
-        setStatusNotice("Список сложных слов пока пуст — отметьте чекбокс на нужной карточке");
+        setStatusNotice(
+          "Список сложных слов пока пуст — отметьте чекбокс на нужной карточке",
+        );
         return;
       }
       onlyHardMode = true;
