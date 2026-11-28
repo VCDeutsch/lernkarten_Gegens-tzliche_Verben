@@ -5,7 +5,12 @@
 }
 
 body {
-  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  font-family:
+    "Segoe UI",
+    system-ui,
+    -apple-system,
+    Roboto,
+    sans-serif;
   background-color: #f4f7fb;
   background-image: radial-gradient(#dce6f2 1px, transparent 1px);
   background-size: 20px 20px;
@@ -50,7 +55,9 @@ body {
 
 .highlight-yellow {
   color: #ffd43b;
-  text-shadow: 0 2px 0 #042861, 0 3px 6px rgba(0, 0, 0, 0.3);
+  text-shadow:
+    0 2px 0 #042861,
+    0 3px 6px rgba(0, 0, 0, 0.3);
 }
 
 /* Декоративные лучи по бокам заголовка */
@@ -74,10 +81,22 @@ body {
   left: 2px;
 }
 
-.banner-rays.left::before { transform: rotate(25deg); top: -10px; }
-.banner-rays.left::after { transform: rotate(-25deg); top: 10px; }
-.banner-rays.right::before { transform: rotate(-25deg); top: -10px; }
-.banner-rays.right::after { transform: rotate(25deg); top: 10px; }
+.banner-rays.left::before {
+  transform: rotate(25deg);
+  top: -10px;
+}
+.banner-rays.left::after {
+  transform: rotate(-25deg);
+  top: 10px;
+}
+.banner-rays.right::before {
+  transform: rotate(-25deg);
+  top: -10px;
+}
+.banner-rays.right::after {
+  transform: rotate(25deg);
+  top: 10px;
+}
 
 /* Строка статуса */
 .status-bar {
@@ -112,7 +131,9 @@ body {
   font-weight: 700;
   text-align: center;
   outline: none;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
 .card-number-input:hover {
@@ -187,7 +208,9 @@ body {
   border-bottom: 3px solid #b3d8fc;
   cursor: pointer;
   user-select: none;
-  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .card-header:hover {
@@ -197,6 +220,43 @@ body {
 
 .card-header:active {
   background: #a5d3fe;
+}
+
+/* Бейдж уровня CEFR (A1, A2, B1, B2) в верхнем левом углу плашки */
+.level-badge {
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  padding: 5px 10px;
+  border-radius: 12px;
+  border: 2.5px solid #083b84;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  line-height: 1;
+  box-shadow: 0 3px 8px rgba(8, 59, 132, 0.12);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.level-a1 {
+  background: #d3f9d8;
+  color: #1b5e20;
+}
+
+.level-a2 {
+  background: #e7f5ff;
+  color: #062c6e;
+}
+
+.level-b1 {
+  background: #fff3bf;
+  color: #7c4a00;
+}
+
+.level-b2 {
+  background: #ffe3e3;
+  color: #8b1e1e;
 }
 
 .de-verb {
@@ -226,7 +286,9 @@ body {
   align-items: center;
   gap: 5px;
   box-shadow: 0 4px 10px rgba(8, 59, 132, 0.12);
-  transition: transform 0.15s, background-color 0.2s;
+  transition:
+    transform 0.15s,
+    background-color 0.2s;
   z-index: 5;
 }
 
@@ -266,7 +328,7 @@ body {
 }
 
 .de-sentence {
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(22px, 3.2vw, 29px);
   font-weight: 700;
   color: #111827;
@@ -329,7 +391,10 @@ body {
   padding: 5px 10px;
   cursor: pointer;
   user-select: none;
-  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.14s ease;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.14s ease;
 }
 
 .hard-word-box:hover {

@@ -2,10 +2,7 @@ const STORAGE_KEY_HARD_WORDS = "german_antonyms_hard_words_v1";
 let memoryHardWords = new Set();
 
 function getDb() {
-  if (
-    typeof antonymsDatabase !== "undefined" &&
-    Array.isArray(antonymsDatabase)
-  ) {
+  if (typeof antonymsDatabase !== "undefined" && Array.isArray(antonymsDatabase)) {
     return antonymsDatabase;
   }
   if (Array.isArray(window.antonymsDatabase)) {
@@ -36,7 +33,7 @@ function loadHardWordIndices() {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return new Set();
     return new Set(
-      parsed.filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < maxLen),
+      parsed.filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < maxLen)
     );
   } catch (e) {
     return new Set();
@@ -53,10 +50,7 @@ function saveHardWordSet(set) {
     return;
   }
   try {
-    window.localStorage.setItem(
-      STORAGE_KEY_HARD_WORDS,
-      JSON.stringify([...set]),
-    );
+    window.localStorage.setItem(STORAGE_KEY_HARD_WORDS, JSON.stringify([...set]));
   } catch (e) {
     memoryHardWords = new Set(set);
   }
@@ -77,6 +71,8 @@ const cardNumberInput = document.getElementById("card-number-input");
 const hintTextEl = document.getElementById("hint-text");
 const headerFront = document.getElementById("header-front");
 const headerBack = document.getElementById("header-back");
+const levelBadgeFront = document.getElementById("level-badge-front");
+const levelBadgeBack = document.getElementById("level-badge-back");
 const autoBtn = document.getElementById("autoBtn");
 const hardFilterBtn = document.getElementById("hardFilterBtn");
 
@@ -97,12 +93,19 @@ const backRuVerb = document.getElementById("back-ru-verb");
 const backRuSentence = document.getElementById("back-ru-sentence");
 const speakBackBtn = document.getElementById("speak-back");
 
+// Паузы авторежима (в миллисекундах)
 const TIMINGS = {
   afterResetFlip: 750,
-  beforeFlip: 3000,
+  beforeFlip: 2800,
   flipAnimation: 900,
   afterFlipBeforeSpeak: 900,
-  beforeNextCard: 1400,
+  beforeNextCard: 1400
+};
+
+// Скорость произношения (1.0 — стандартная)
+const SPEECH_RATES = {
+  verb: 0.75,
+  sentence: 0.85
 };
 
 function setStatusNotice(text) {
@@ -111,13 +114,22 @@ function setStatusNotice(text) {
   }
 }
 
+function updateLevelBadges(level) {
+  const normalized = ["A1", "A2", "B1", "B2"].includes(level) ? level : "A2";
+  const cssClass = `level-${normalized.toLowerCase()}`;
+
+  [levelBadgeFront, levelBadgeBack].forEach((badge) => {
+    if (!badge) return;
+    badge.textContent = normalized;
+    badge.className = `level-badge ${cssClass}`;
+  });
+}
+
 function getActiveIndices() {
   const db = getDb();
   const hardSet = getHardWordSet();
   if (onlyHardMode && hardSet.size > 0) {
-    return [...hardSet]
-      .filter((idx) => idx >= 0 && idx < db.length)
-      .sort((a, b) => a - b);
+    return [...hardSet].filter((idx) => idx >= 0 && idx < db.length).sort((a, b) => a - b);
   }
   return db.map((_, idx) => idx);
 }
@@ -153,7 +165,7 @@ function updateHardFilterButton() {
   setStatusNotice(
     onlyHardMode
       ? "Режим сложных слов: кликните по голубой плашке для переворота ↔"
-      : "Нажмите на голубую плашку со словом, чтобы перевернуть карточку ↔",
+      : "Нажмите на голубую плашку со словом, чтобы перевернуть карточку ↔"
   );
 }
 
@@ -273,11 +285,11 @@ function speakSideAndWait(verb, sentenceHtml, token) {
 
     const verbUtterance = new SpeechSynthesisUtterance(verb);
     verbUtterance.lang = "de-DE";
-    verbUtterance.rate = 0.55;
+    verbUtterance.rate = SPEECH_RATES.verb;
 
     const sentenceUtterance = new SpeechSynthesisUtterance(cleanSentence);
     sentenceUtterance.lang = "de-DE";
-    sentenceUtterance.rate = 0.65;
+    sentenceUtterance.rate = SPEECH_RATES.sentence;
 
     verbUtterance.onerror = () => done(false);
     sentenceUtterance.onerror = () => done(false);
@@ -316,11 +328,11 @@ function speakGerman(verb, sentenceHtml) {
 
   const verbUtterance = new SpeechSynthesisUtterance(verb);
   verbUtterance.lang = "de-DE";
-  verbUtterance.rate = 0.55;
+  verbUtterance.rate = SPEECH_RATES.verb;
 
   const sentenceUtterance = new SpeechSynthesisUtterance(cleanSentence);
   sentenceUtterance.lang = "de-DE";
-  sentenceUtterance.rate = 0.65;
+  sentenceUtterance.rate = SPEECH_RATES.sentence;
 
   verbUtterance.onend = () => {
     setTimeout(() => {
@@ -343,6 +355,8 @@ function renderCard(index) {
   const item = db[safeIndex];
   if (!item) return;
 
+  updateLevelBadges(item.level);
+
   if (frontDeVerb) frontDeVerb.textContent = item.front.de;
   if (frontDeSentence) frontDeSentence.innerHTML = item.front.deSentence;
   if (frontRuVerb) frontRuVerb.textContent = item.front.ru;
@@ -357,7 +371,6 @@ function renderCard(index) {
   updateCounterDisplay(safeIndex);
 }
 
-// Переход по введённому номеру карточки
 function jumpToInputCard() {
   const db = getDb();
   if (db.length === 0 || !cardNumberInput) return;
@@ -390,17 +403,14 @@ function jumpToInputCard() {
 }
 
 if (cardNumberInput) {
-  // Выделяем текущее число при клике для удобного ввода нового
   cardNumberInput.addEventListener("focus", () => {
     cardNumberInput.select();
   });
 
-  // Оставляем только цифры при вводе
   cardNumberInput.addEventListener("input", () => {
     cardNumberInput.value = cardNumberInput.value.replace(/\D+/g, "");
   });
 
-  // Переход по нажатию Enter и возврат значения по Escape
   cardNumberInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
@@ -412,7 +422,6 @@ if (cardNumberInput) {
     }
   });
 
-  // Если пользователь ввёл номер и кликнул мимо поля — тоже переходим
   cardNumberInput.addEventListener("blur", () => {
     jumpToInputCard();
   });
@@ -459,11 +468,7 @@ async function runAutoLoop(token) {
       if (!okReset) return;
     }
 
-    const okFront = await speakSideAndWait(
-      item.front.de,
-      item.front.deSentence,
-      token,
-    );
+    const okFront = await speakSideAndWait(item.front.de, item.front.deSentence, token);
     if (!okFront) return;
 
     const okBeforeFlip = await sleep(TIMINGS.beforeFlip, token);
@@ -476,11 +481,7 @@ async function runAutoLoop(token) {
     const okAfterFlip = await sleep(TIMINGS.afterFlipBeforeSpeak, token);
     if (!okAfterFlip) return;
 
-    const okBack = await speakSideAndWait(
-      item.back.de,
-      item.back.deSentence,
-      token,
-    );
+    const okBack = await speakSideAndWait(item.back.de, item.back.deSentence, token);
     if (!okBack) return;
 
     const okBeforeNext = await sleep(TIMINGS.beforeNextCard, token);
@@ -587,9 +588,7 @@ if (hardFilterBtn) {
 
     if (!onlyHardMode) {
       if (getHardWordSet().size === 0) {
-        setStatusNotice(
-          "Список сложных слов пока пуст — отметьте чекбокс на нужной карточке",
-        );
+        setStatusNotice("Список сложных слов пока пуст — отметьте чекбокс на нужной карточке");
         return;
       }
       onlyHardMode = true;

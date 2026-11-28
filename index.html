@@ -2,19 +2,12 @@
 <html lang="ru">
 
 <head>
-  
-<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5CZKJP6Z"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-</script>
-  
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gegensätzliche Verben — Карточки антонимов</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
+
 <body>
   <div class="app-wrapper">
     <!-- Верхний баннер -->
@@ -37,7 +30,7 @@
           aria-label="Номер карточки"
           title="Введите номер карточки и нажмите Enter"
         />
-        <span id="counter-suffix">из 204</span>
+        <span id="counter-suffix">из 219</span>
       </div>
       <span class="hint-text" id="hint-text">Нажмите на голубую плашку со словом, чтобы перевернуть карточку ↔</span>
     </div>
@@ -50,6 +43,7 @@
           <!-- ЛИЦЕВАЯ СТОРОНА (Слово 1) -->
           <div class="card-face card-front">
             <div class="card-header" id="header-front" title="Нажмите, чтобы перевернуть карточку">
+              <span class="level-badge level-a2" id="level-badge-front">A2</span>
               <div class="de-verb" id="front-de-verb">schreiben</div>
               <button type="button" class="speak-btn" id="speak-front" title="Озвучить на немецком">
                 🔊 <span class="speak-label">DE</span>
@@ -85,6 +79,7 @@
           <!-- ОБРАТНАЯ СТОРОНА (Противоположное слово 2) -->
           <div class="card-face card-back">
             <div class="card-header" id="header-back" title="Нажмите, чтобы перевернуть обратно">
+              <span class="level-badge level-a2" id="level-badge-back">A2</span>
               <div class="de-verb" id="back-de-verb">ausradieren</div>
               <button type="button" class="speak-btn" id="speak-back" title="Озвучить на немецком">
                 🔊 <span class="speak-label">DE</span>
