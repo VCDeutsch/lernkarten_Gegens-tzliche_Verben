@@ -1,8 +1,17 @@
+// Ключ для сохранения списка сложных слов в localStorage браузера
 const STORAGE_KEY_HARD_WORDS = "german_antonyms_hard_words_v1";
+
+// Резервное хранилище в памяти на случай, если localStorage недоступен (например, в строгом приватном режиме)
 let memoryHardWords = new Set();
 
+/**
+ * Безопасно получает массив карточек из глобальной переменной antonymsDatabase.
+ */
 function getDb() {
-  if (typeof antonymsDatabase !== "undefined" && Array.isArray(antonymsDatabase)) {
+  if (
+    typeof antonymsDatabase !== "undefined" &&
+    Array.isArray(antonymsDatabase)
+  ) {
     return antonymsDatabase;
   }
   if (Array.isArray(window.antonymsDatabase)) {
@@ -11,6 +20,9 @@ function getDb() {
   return [];
 }
 
+/**
+ * Проверяет доступность localStorage.
+ */
 function isStorageAvailable() {
   try {
     const key = "__de_antonyms_test__";
@@ -24,6 +36,9 @@ function isStorageAvailable() {
 
 const canUseStorage = isStorageAvailable();
 
+/**
+ * Загружает сохранённые индексы сложных карточек и отсеивает некорректные значения.
+ */
 function loadHardWordIndices() {
   const maxLen = getDb().length;
   if (!canUseStorage) return new Set();
@@ -33,37 +48,49 @@ function loadHardWordIndices() {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return new Set();
     return new Set(
-      parsed.filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < maxLen)
+      parsed.filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < maxLen),
     );
   } catch (e) {
     return new Set();
   }
 }
 
+/**
+ * Возвращает активный Set со сложными словами.
+ */
 function getHardWordSet() {
   return canUseStorage ? persistedHardWords : memoryHardWords;
 }
 
+/**
+ * Сохраняет Set со сложными словами в localStorage или в память.
+ */
 function saveHardWordSet(set) {
   if (!canUseStorage) {
     memoryHardWords = new Set(set);
     return;
   }
   try {
-    window.localStorage.setItem(STORAGE_KEY_HARD_WORDS, JSON.stringify([...set]));
+    window.localStorage.setItem(
+      STORAGE_KEY_HARD_WORDS,
+      JSON.stringify([...set]),
+    );
   } catch (e) {
     memoryHardWords = new Set(set);
   }
 }
 
 const persistedHardWords = loadHardWordIndices();
+
+// Состояние навигации и режимов работы приложения
 let onlyHardMode = false;
 let currentIndex = 0;
 
 let isAutoPlaying = false;
-let autoToken = 0;
+let autoToken = 0; // Токен цикла авторежима для мгновенной остановки при переключении
+let speechToken = 0; // Токен текущей последовательности озвучки (кнопка или авторежим)
 
-// Элементы DOM
+// Получение ссылок на элементы DOM
 const card = document.getElementById("flashcard");
 const counterPrefixEl = document.getElementById("counter-prefix");
 const counterSuffixEl = document.getElementById("counter-suffix");
@@ -93,27 +120,36 @@ const backRuVerb = document.getElementById("back-ru-verb");
 const backRuSentence = document.getElementById("back-ru-sentence");
 const speakBackBtn = document.getElementById("speak-back");
 
-// Паузы авторежима (в миллисекундах)
+// Настройки пауз (в миллисекундах)
 const TIMINGS = {
-  afterResetFlip: 750,
-  beforeFlip: 2800,
-  flipAnimation: 900,
-  afterFlipBeforeSpeak: 900,
-  beforeNextCard: 1400
+  betweenSpeechItems: 650, // Пауза между каждым произнесённым элементом (слово -> перевод -> фраза -> перевод)
+  afterResetFlip: 750, // Пауза после возврата карточки на лицевую сторону в авторежиме
+  beforeFlip: 1200, // Пауза после завершения озвучки лицевой стороны перед переворотом
+  flipAnimation: 900, // Время проигрывания 3D-анимации переворота карточки
+  afterFlipBeforeSpeak: 700, // Пауза после переворота перед началом озвучки обратной стороны
+  beforeNextCard: 1300, // Пауза после озвучки обратной стороны перед переходом к следующей карточке
 };
 
-// Скорость произношения (1.0 — стандартная)
+// Скорость речи для немецкого и русского языков (1.0 — обычная скорость)
 const SPEECH_RATES = {
-  verb: 0.55,
-  sentence: 0.55
+  deVerb: 0.65,
+  ruVerb: 0.85,
+  deSentence: 0.65,
+  ruSentence: 0.85,
 };
 
+/**
+ * Обновляет строку подсказки / статуса над карточкой.
+ */
 function setStatusNotice(text) {
   if (hintTextEl) {
     hintTextEl.textContent = text;
   }
 }
 
+/**
+ * Обновляет бейдж уровня CEFR (A1, A2, B1, B2) на обеих сторонах карточки.
+ */
 function updateLevelBadges(level) {
   const normalized = ["A1", "A2", "B1", "B2"].includes(level) ? level : "A2";
   const cssClass = `level-${normalized.toLowerCase()}`;
@@ -125,15 +161,23 @@ function updateLevelBadges(level) {
   });
 }
 
+/**
+ * Возвращает массив индексов карточек в зависимости от активного фильтра (все или только сложные).
+ */
 function getActiveIndices() {
   const db = getDb();
   const hardSet = getHardWordSet();
   if (onlyHardMode && hardSet.size > 0) {
-    return [...hardSet].filter((idx) => idx >= 0 && idx < db.length).sort((a, b) => a - b);
+    return [...hardSet]
+      .filter((idx) => idx >= 0 && idx < db.length)
+      .sort((a, b) => a - b);
   }
   return db.map((_, idx) => idx);
 }
 
+/**
+ * Обновляет счётчик ("Карточка X из Y" или "Сложное слово X из Y").
+ */
 function updateCounterDisplay(index) {
   const db = getDb();
   if (db.length === 0) return;
@@ -154,6 +198,9 @@ function updateCounterDisplay(index) {
   if (counterSuffixEl) counterSuffixEl.textContent = `из ${db.length}`;
 }
 
+/**
+ * Обновляет внешний вид кнопки фильтра сложных слов.
+ */
 function updateHardFilterButton() {
   if (!hardFilterBtn) return;
   const count = getHardWordSet().size;
@@ -165,16 +212,22 @@ function updateHardFilterButton() {
   setStatusNotice(
     onlyHardMode
       ? "Режим сложных слов: кликните по голубой плашке для переворота ↔"
-      : "Нажмите на голубую плашку со словом, чтобы перевернуть карточку ↔"
+      : "Нажмите на голубую плашку со словом, чтобы перевернуть карточку ↔",
   );
 }
 
+/**
+ * Синхронизирует состояние чекбоксов на лицевой и обратной сторонах текущей карточки.
+ */
 function syncHardCheckboxes(index) {
   const isHard = getHardWordSet().has(index);
   if (hardCheckboxFront) hardCheckboxFront.checked = isHard;
   if (hardCheckboxBack) hardCheckboxBack.checked = isHard;
 }
 
+/**
+ * Сохраняет или снимает отметку «Сложное слово» для карточки по индексу.
+ */
 function setHardWordState(index, checked) {
   const hardSet = getHardWordSet();
   if (checked) {
@@ -201,24 +254,33 @@ function setHardWordState(index, checked) {
   }
 }
 
+/**
+ * Удаляет HTML-теги (например, <span class="verb-red">...</span>) из строки примера.
+ */
 function stripHtml(html) {
   const tmp = document.createElement("div");
   tmp.innerHTML = html || "";
   return tmp.textContent || tmp.innerText || "";
 }
 
+/**
+ * Останавливает текущее воспроизведение речи и увеличивает speechToken,
+ * чтобы все ожидающие таймеры и шаги озвучки прервались.
+ */
 function stopSpeech() {
+  speechToken += 1;
   try {
     if ("speechSynthesis" in window) {
-      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-        window.speechSynthesis.cancel();
-      }
+      window.speechSynthesis.cancel();
     }
   } catch (e) {
-    // игнорируем сбои speechSynthesis
+    // Игнорируем возможные ошибки синтезатора речи в браузере
   }
 }
 
+/**
+ * Обновляет текст и стиль кнопки «Авто» / «Стоп».
+ */
 function updateAutoButton() {
   if (!autoBtn) return;
   if (isAutoPlaying) {
@@ -230,6 +292,9 @@ function updateAutoButton() {
   }
 }
 
+/**
+ * Полностью останавливает авторежим; при необходимости отменяет озвучку.
+ */
 function stopAutoMode({ cancelSpeech = true } = {}) {
   autoToken += 1;
   isAutoPlaying = false;
@@ -239,110 +304,277 @@ function stopAutoMode({ cancelSpeech = true } = {}) {
   }
 }
 
-function sleep(ms, token) {
+/**
+ * Универсальная пауза на заданное число миллисекунд с проверкой актуальности токенов.
+ * @param {number} ms - длительность паузы в мс
+ * @param {number|null} expectedAutoToken - если передан, проверяет, не выключен ли авторежим
+ * @param {number|null} expectedSpeechToken - если передан, проверяет, не прервана ли озвучка
+ */
+function waitPause(ms, expectedAutoToken = null, expectedSpeechToken = null) {
   return new Promise((resolve) => {
-    const timer = setTimeout(() => {
-      resolve(token === autoToken);
-    }, ms);
+    const isStillValid = () => {
+      if (expectedAutoToken !== null && expectedAutoToken !== autoToken)
+        return false;
+      if (expectedSpeechToken !== null && expectedSpeechToken !== speechToken)
+        return false;
+      return true;
+    };
 
-    const checkInterval = setInterval(() => {
-      if (token !== autoToken) {
-        clearTimeout(timer);
-        clearInterval(checkInterval);
-        resolve(false);
-      }
-    }, 50);
-
-    setTimeout(() => clearInterval(checkInterval), ms + 60);
-  });
-}
-
-function speakSideAndWait(verb, sentenceHtml, token) {
-  return new Promise((resolve) => {
-    if (!("speechSynthesis" in window) || token !== autoToken) {
+    if (!isStillValid()) {
       resolve(false);
       return;
     }
 
-    stopSpeech();
+    const timer = setTimeout(() => {
+      clearInterval(watcher);
+      resolve(isStillValid());
+    }, ms);
 
-    const cleanSentence = stripHtml(sentenceHtml);
-    let finished = false;
-
-    const done = (ok) => {
-      if (finished) return;
-      finished = true;
-      clearInterval(abortWatcher);
-      resolve(ok);
-    };
-
-    const abortWatcher = setInterval(() => {
-      if (token !== autoToken) {
-        stopSpeech();
-        done(false);
+    // Каждые 50 мс проверяем, не нажал ли пользователь «Стоп» или навигацию
+    const watcher = setInterval(() => {
+      if (!isStillValid()) {
+        clearTimeout(timer);
+        clearInterval(watcher);
+        resolve(false);
       }
-    }, 60);
-
-    const verbUtterance = new SpeechSynthesisUtterance(verb);
-    verbUtterance.lang = "de-DE";
-    verbUtterance.rate = SPEECH_RATES.verb;
-
-    const sentenceUtterance = new SpeechSynthesisUtterance(cleanSentence);
-    sentenceUtterance.lang = "de-DE";
-    sentenceUtterance.rate = SPEECH_RATES.sentence;
-
-    verbUtterance.onerror = () => done(false);
-    sentenceUtterance.onerror = () => done(false);
-
-    verbUtterance.onend = () => {
-      if (token !== autoToken) {
-        done(false);
-        return;
-      }
-      setTimeout(() => {
-        if (token !== autoToken) {
-          done(false);
-          return;
-        }
-        window.speechSynthesis.speak(sentenceUtterance);
-      }, 350);
-    };
-
-    sentenceUtterance.onend = () => {
-      done(token === autoToken);
-    };
-
-    window.speechSynthesis.speak(verbUtterance);
+    }, 50);
   });
 }
 
-function speakGerman(verb, sentenceHtml) {
+/**
+ * Подбирает подходящий голос из установленных в браузере под язык ('de-DE' или 'ru-RU').
+ */
+function findVoiceForLang(langCode) {
+  try {
+    if (!("speechSynthesis" in window)) return null;
+    const voices = window.speechSynthesis.getVoices();
+    if (!Array.isArray(voices) || voices.length === 0) return null;
+
+    const normalizedTarget = langCode.toLowerCase();
+    const shortPrefix = normalizedTarget.split("-")[0];
+
+    // Сначала ищем точное совпадение (например, de-DE или ru-RU)
+    const exactMatch = voices.find(
+      (v) => v.lang && v.lang.toLowerCase() === normalizedTarget,
+    );
+    if (exactMatch) return exactMatch;
+
+    // Если точного нет — ищем любой голос того же языка (например, de-AT или ru)
+    const prefixMatch = voices.find(
+      (v) => v.lang && v.lang.toLowerCase().startsWith(shortPrefix),
+    );
+    return prefixMatch || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
+ * Произносит одну фразу на указанном языке и ждёт окончания произнесения.
+ */
+function speakSinglePhrase(
+  text,
+  lang,
+  rate,
+  expectedAutoToken,
+  expectedSpeechToken,
+) {
+  return new Promise((resolve) => {
+    const cleanText = String(text || "").trim();
+    if (!cleanText) {
+      resolve(true);
+      return;
+    }
+
+    if (!("speechSynthesis" in window)) {
+      resolve(false);
+      return;
+    }
+
+    const isStillValid = () => {
+      if (expectedAutoToken !== null && expectedAutoToken !== autoToken)
+        return false;
+      if (expectedSpeechToken !== null && expectedSpeechToken !== speechToken)
+        return false;
+      return true;
+    };
+
+    if (!isStillValid()) {
+      resolve(false);
+      return;
+    }
+
+    let settled = false;
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      clearInterval(abortWatcher);
+      resolve(result);
+    };
+
+    // Следим за тем, чтобы при остановке сразу освобождать Promise
+    const abortWatcher = setInterval(() => {
+      if (!isStillValid()) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch (e) {
+          // игнорируем
+        }
+        finish(false);
+      }
+    }, 50);
+
+    try {
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      utterance.lang = lang;
+      utterance.rate = rate;
+
+      const matchedVoice = findVoiceForLang(lang);
+      if (matchedVoice) {
+        utterance.voice = matchedVoice;
+      }
+
+      utterance.onend = () => {
+        finish(isStillValid());
+      };
+
+      utterance.onerror = (event) => {
+        // Если речь была отменена вручную при переключении — это штатная остановка
+        if (event && event.error === "interrupted") {
+          finish(false);
+          return;
+        }
+        finish(isStillValid());
+      };
+
+      // Небольшой зазор перед speak помогает некоторым браузерам корректно сменить язык голоса
+      window.speechSynthesis.speak(utterance);
+    } catch (e) {
+      finish(false);
+    }
+  });
+}
+
+/**
+ * Озвучивает одну сторону карточки в строгом порядке с паузами между элементами:
+ * 1) Немецкое слово
+ * 2) Русский перевод слова
+ * 3) Немецкое предложение
+ * 4) Русский перевод предложения
+ */
+async function speakSideSequence(
+  sideData,
+  expectedAutoToken = null,
+  expectedSpeechToken = null,
+) {
+  if (!sideData) return false;
+
+  const isStillValid = () => {
+    if (expectedAutoToken !== null && expectedAutoToken !== autoToken)
+      return false;
+    if (expectedSpeechToken !== null && expectedSpeechToken !== speechToken)
+      return false;
+    return true;
+  };
+
+  if (!isStillValid()) return false;
+
+  const cleanDeSentence = stripHtml(sideData.deSentence);
+
+  // 1. Немецкое слово
+  const ok1 = await speakSinglePhrase(
+    sideData.de,
+    "de-DE",
+    SPEECH_RATES.deVerb,
+    expectedAutoToken,
+    expectedSpeechToken,
+  );
+  if (!ok1 || !isStillValid()) return false;
+
+  // Пауза после немецкого слова
+  const pause1 = await waitPause(
+    TIMINGS.betweenSpeechItems,
+    expectedAutoToken,
+    expectedSpeechToken,
+  );
+  if (!pause1 || !isStillValid()) return false;
+
+  // 2. Русский перевод слова
+  const ok2 = await speakSinglePhrase(
+    sideData.ru,
+    "ru-RU",
+    SPEECH_RATES.ruVerb,
+    expectedAutoToken,
+    expectedSpeechToken,
+  );
+  if (!ok2 || !isStillValid()) return false;
+
+  // Пауза после русского перевода слова
+  const pause2 = await waitPause(
+    TIMINGS.betweenSpeechItems,
+    expectedAutoToken,
+    expectedSpeechToken,
+  );
+  if (!pause2 || !isStillValid()) return false;
+
+  // 3. Немецкое предложение
+  const ok3 = await speakSinglePhrase(
+    cleanDeSentence,
+    "de-DE",
+    SPEECH_RATES.deSentence,
+    expectedAutoToken,
+    expectedSpeechToken,
+  );
+  if (!ok3 || !isStillValid()) return false;
+
+  // Пауза после немецкого предложения
+  const pause3 = await waitPause(
+    TIMINGS.betweenSpeechItems,
+    expectedAutoToken,
+    expectedSpeechToken,
+  );
+  if (!pause3 || !isStillValid()) return false;
+
+  // 4. Русский перевод предложения
+  const ok4 = await speakSinglePhrase(
+    sideData.ruSentence,
+    "ru-RU",
+    SPEECH_RATES.ruSentence,
+    expectedAutoToken,
+    expectedSpeechToken,
+  );
+  if (!ok4 || !isStillValid()) return false;
+
+  return true;
+}
+
+/**
+ * Запуск озвучки выбранной стороны карточки ("front" или "back") по нажатию кнопки в правом верхнем углу.
+ */
+async function triggerManualSideSpeech(sideKey) {
   if (!("speechSynthesis" in window)) {
     setStatusNotice("Озвучка недоступна в этом браузере");
     return;
   }
 
+  // Если работал авторежим — выключаем его, чтобы не конфликтовал с ручной озвучкой
+  if (isAutoPlaying) {
+    stopAutoMode({ cancelSpeech: false });
+  }
+
+  // Прерываем любую предыдущую озвучку и назначаем новый токен
   stopSpeech();
+  const currentSpeechToken = speechToken;
 
-  const cleanSentence = stripHtml(sentenceHtml);
+  const item = getDb()[currentIndex];
+  if (!item || !item[sideKey]) return;
 
-  const verbUtterance = new SpeechSynthesisUtterance(verb);
-  verbUtterance.lang = "de-DE";
-  verbUtterance.rate = SPEECH_RATES.verb;
-
-  const sentenceUtterance = new SpeechSynthesisUtterance(cleanSentence);
-  sentenceUtterance.lang = "de-DE";
-  sentenceUtterance.rate = SPEECH_RATES.sentence;
-
-  verbUtterance.onend = () => {
-    setTimeout(() => {
-      window.speechSynthesis.speak(sentenceUtterance);
-    }, 350);
-  };
-
-  window.speechSynthesis.speak(verbUtterance);
+  await speakSideSequence(item[sideKey], null, currentSpeechToken);
 }
 
+/**
+ * Отрисовывает карточку по указанному индексу и возвращает её на лицевую сторону.
+ */
 function renderCard(index) {
   const db = getDb();
   if (db.length === 0) return;
@@ -371,6 +603,9 @@ function renderCard(index) {
   updateCounterDisplay(safeIndex);
 }
 
+/**
+ * Переход к карточке по номеру, введённому в поле счётчика.
+ */
 function jumpToInputCard() {
   const db = getDb();
   if (db.length === 0 || !cardNumberInput) return;
@@ -383,7 +618,7 @@ function jumpToInputCard() {
     return;
   }
 
-  stopAutoMode({ cancelSpeech: false });
+  stopAutoMode({ cancelSpeech: true });
 
   if (onlyHardMode) {
     const active = getActiveIndices();
@@ -427,6 +662,9 @@ if (cardNumberInput) {
   });
 }
 
+/**
+ * Шаг вперёд (delta = 1) или назад (delta = -1) по активному списку карточек.
+ */
 function stepCard(delta) {
   const db = getDb();
   if (db.length === 0) return;
@@ -448,8 +686,17 @@ function stepCard(delta) {
   renderCard(currentIndex);
 }
 
+/**
+ * Основной цикл авторежима:
+ * 1) Ставит карточку на лицевую сторону
+ * 2) Озвучивает лицевую сторону: слово DE -> перевод RU -> предложение DE -> перевод RU
+ * 3) Переворачивает карточку на обратную сторону
+ * 4) Озвучивает обратную сторону: слово DE -> перевод RU -> предложение DE -> перевод RU
+ * 5) Переходит к следующей карточке и повторяет цикл
+ */
 async function runAutoLoop(token) {
   const db = getDb();
+
   while (isAutoPlaying && token === autoToken) {
     const active = getActiveIndices();
     if (active.length === 0) break;
@@ -462,29 +709,39 @@ async function runAutoLoop(token) {
     const item = db[currentIndex];
     if (!item) break;
 
+    // Убеждаемся, что начинаем с лицевой стороны
     if (card && card.classList.contains("flipped")) {
       card.classList.remove("flipped");
-      const okReset = await sleep(TIMINGS.afterResetFlip, token);
+      const okReset = await waitPause(TIMINGS.afterResetFlip, token, null);
       if (!okReset) return;
     }
 
-    const okFront = await speakSideAndWait(item.front.de, item.front.deSentence, token);
+    // Озвучиваем лицевую сторону (слово -> перевод слова -> предложение -> перевод предложения)
+    const okFront = await speakSideSequence(item.front, token, null);
     if (!okFront) return;
 
-    const okBeforeFlip = await sleep(TIMINGS.beforeFlip, token);
+    // Небольшая пауза перед переворотом карточки
+    const okBeforeFlip = await waitPause(TIMINGS.beforeFlip, token, null);
     if (!okBeforeFlip) return;
 
+    // Переворачиваем карточку на обратную сторону
     if (card) card.classList.add("flipped");
-    const okFlipAnim = await sleep(TIMINGS.flipAnimation, token);
+    const okFlipAnim = await waitPause(TIMINGS.flipAnimation, token, null);
     if (!okFlipAnim) return;
 
-    const okAfterFlip = await sleep(TIMINGS.afterFlipBeforeSpeak, token);
+    const okAfterFlip = await waitPause(
+      TIMINGS.afterFlipBeforeSpeak,
+      token,
+      null,
+    );
     if (!okAfterFlip) return;
 
-    const okBack = await speakSideAndWait(item.back.de, item.back.deSentence, token);
+    // Озвучиваем обратную сторону (слово -> перевод слова -> предложение -> перевод предложения)
+    const okBack = await speakSideSequence(item.back, token, null);
     if (!okBack) return;
 
-    const okBeforeNext = await sleep(TIMINGS.beforeNextCard, token);
+    // Пауза перед переходом к следующей карточке
+    const okBeforeNext = await waitPause(TIMINGS.beforeNextCard, token, null);
     if (!okBeforeNext) return;
 
     const updatedActive = getActiveIndices();
@@ -498,6 +755,9 @@ async function runAutoLoop(token) {
   stopAutoMode({ cancelSpeech: false });
 }
 
+/**
+ * Включает или выключает режим «Авто».
+ */
 function toggleAutoMode() {
   if (isAutoPlaying) {
     stopAutoMode({ cancelSpeech: true });
@@ -515,6 +775,8 @@ function toggleAutoMode() {
     setStatusNotice("Сложных слов нет — авторежим запущен по всем карточкам");
   }
 
+  // Сбрасываем любую текущую ручную речь перед стартом авторежима
+  stopSpeech();
   autoToken += 1;
   const currentToken = autoToken;
   isAutoPlaying = true;
@@ -522,11 +784,16 @@ function toggleAutoMode() {
   runAutoLoop(currentToken);
 }
 
+/**
+ * Переворачивает карточку вручную при клике на голубую шапку.
+ */
 function toggleCardFlip() {
   stopAutoMode({ cancelSpeech: true });
+  stopSpeech();
   if (card) card.classList.toggle("flipped");
 }
 
+// Назначение обработчиков событий интерфейса
 if (headerFront) headerFront.addEventListener("click", toggleCardFlip);
 if (headerBack) headerBack.addEventListener("click", toggleCardFlip);
 
@@ -564,31 +831,31 @@ if (hardCheckboxBack) {
   });
 }
 
+// Кнопки озвучки в правом верхнем углу на лицевой и обратной сторонах
 if (speakFrontBtn) {
   speakFrontBtn.addEventListener("click", (e) => {
     e.stopPropagation();
-    stopAutoMode({ cancelSpeech: true });
-    const item = getDb()[currentIndex];
-    if (item) speakGerman(item.front.de, item.front.deSentence);
+    triggerManualSideSpeech("front");
   });
 }
 
 if (speakBackBtn) {
   speakBackBtn.addEventListener("click", (e) => {
     e.stopPropagation();
-    stopAutoMode({ cancelSpeech: true });
-    const item = getDb()[currentIndex];
-    if (item) speakGerman(item.back.de, item.back.deSentence);
+    triggerManualSideSpeech("back");
   });
 }
 
 if (hardFilterBtn) {
   hardFilterBtn.addEventListener("click", () => {
     stopAutoMode({ cancelSpeech: true });
+    stopSpeech();
 
     if (!onlyHardMode) {
       if (getHardWordSet().size === 0) {
-        setStatusNotice("Список сложных слов пока пуст — отметьте чекбокс на нужной карточке");
+        setStatusNotice(
+          "Список сложных слов пока пуст — отметьте чекбокс на нужной карточке",
+        );
         return;
       }
       onlyHardMode = true;
@@ -615,21 +882,24 @@ const randomBtn = document.getElementById("randomBtn");
 
 if (nextBtn) {
   nextBtn.addEventListener("click", () => {
-    stopAutoMode({ cancelSpeech: false });
+    stopAutoMode({ cancelSpeech: true });
+    stopSpeech();
     stepCard(1);
   });
 }
 
 if (prevBtn) {
   prevBtn.addEventListener("click", () => {
-    stopAutoMode({ cancelSpeech: false });
+    stopAutoMode({ cancelSpeech: true });
+    stopSpeech();
     stepCard(-1);
   });
 }
 
 if (randomBtn) {
   randomBtn.addEventListener("click", () => {
-    stopAutoMode({ cancelSpeech: false });
+    stopAutoMode({ cancelSpeech: true });
+    stopSpeech();
     const active = getActiveIndices();
     if (active.length <= 1) return;
 
@@ -643,6 +913,17 @@ if (randomBtn) {
   });
 }
 
+// Часть браузеров подгружает список голосов speechSynthesis асинхронно
+if (
+  "speechSynthesis" in window &&
+  typeof window.speechSynthesis.addEventListener === "function"
+) {
+  window.speechSynthesis.addEventListener("voiceschanged", () => {
+    window.speechSynthesis.getVoices();
+  });
+}
+
+// Первичная инициализация интерфейса
 updateHardFilterButton();
 updateAutoButton();
 renderCard(currentIndex);
