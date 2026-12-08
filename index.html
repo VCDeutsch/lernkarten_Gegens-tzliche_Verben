@@ -13,7 +13,7 @@
     <!-- Верхний баннер -->
     <header class="top-banner">
       <span class="banner-rays left"></span>
-      <h1>Gegensätzliche <span class="highlight-yellow">Wörter</span></h1>
+      <h1>500 wichtige <span class="highlight-yellow">Synonyme</span></h1>
       <span class="banner-rays right"></span>
     </header>
 
@@ -123,6 +123,32 @@
       <button type="button" class="nav-btn auto-btn" id="autoBtn">▶ Авто</button>
       <button type="button" class="nav-btn hard-filter-btn" id="hardFilterBtn">★ Сложные (0)</button>
       <button type="button" class="nav-btn" id="nextBtn">Следующая →</button>
+
+      <div class="auto-range-box" id="autoRangeBox" hidden>
+        <label class="auto-range-field">
+          <span>С:</span>
+          <input
+            type="text"
+            inputmode="numeric"
+            id="autoStartInput"
+            class="auto-range-input"
+            placeholder="тек."
+            aria-label="Начальная карточка для авторежима"
+          />
+        </label>
+        <label class="auto-range-field">
+          <span>По:</span>
+          <input
+            type="text"
+            inputmode="numeric"
+            id="autoEndInput"
+            class="auto-range-input"
+            placeholder="посл."
+            aria-label="Конечная карточка для авторежима"
+          />
+        </label>
+        <button type="button" class="auto-range-go-btn" id="autoStartConfirmBtn">Старт</button>
+      </div>
     </div>
   </div>
 
